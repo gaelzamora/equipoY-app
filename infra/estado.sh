@@ -51,10 +51,17 @@ done
 
 echo "7. Webhook de GitHub (túnel cloudflared)"
 URL="$($SSH "kubectl -n ci logs deploy/tunel-webhook 2>/dev/null | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1" 2>/dev/null)"
-if [[ -n "$URL" ]]; then
-  bien "URL actual: ${URL}"
-  echo "     Debe ser la misma que en GitHub (equipoY-app → Settings → Webhooks)."
-  echo "     Cambia cada vez que se reinicia el túnel (por ejemplo, al apagar las VMs): si no coincide, edítala ahí."
-else
+LISTO="$($SSH "kubectl -n ci get pods -l app=tunel-webhook -o jsonpath='{.items[0].status.containerStatuses[0].ready}'" 2>/dev/null)"
+if [[ -z "$URL" ]]; then
   espera "el túnel aún no tiene URL"
+else
+  # Prueba real de punta a punta: internet -> Cloudflare -> túnel -> EventListener.
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -H 'Content-Type: application/json' -d '{}' "$URL")"
+  if [[ "$LISTO" == "true" && "$code" =~ ^(202|400|401|403)$ ]]; then
+    bien "túnel funcionando: ${URL}"
+  else
+    mal "túnel caído (pod listo=${LISTO:-?}, HTTP ${code}). Cloudflare lo cerró; se reinicia solo en ~3 min con URL NUEVA."
+  fi
+  echo "     Esta URL debe ser la misma que en GitHub (equipoY-app → Settings → Webhooks)."
+  echo "     Cambia cada vez que se reinicia el túnel: si no coincide, edítala ahí y usa \"Redeliver\"."
 fi

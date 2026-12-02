@@ -41,6 +41,10 @@ flowchart LR
   accesible desde internet. cloudflared hace una conexión saliente; no necesita cuenta.
   Se descartó smee.io porque re-serializa el JSON y rompe la firma HMAC de GitHub.
   La URL cambia si el pod se reinicia: `infra/fase3/03-webhook.sh` la vuelve a mostrar.
+  Cloudflare puede cerrar un quick tunnel sin aviso (`Unauthorized: Tunnel not found`, pasó el 2 dic):
+  un livenessProbe reinicia el pod a los ~3 min y obtiene URL nueva. `infra/estado.sh` prueba el túnel
+  de punta a punta. Plan B: `infra/fase3/04-disparar-manual.sh` crea el PipelineRun del último commit.
+  Con más presupuesto: un túnel con nombre (cuenta de Cloudflare y dominio propio) mantiene la URL fija.
 - **Secretos**: `dockerhub` (dockerconfigjson), `github-token` y `github-webhook` se crean
   en el clúster con `infra/fase3/02-tekton.sh`, que los pide por teclado. No están en Git.
 

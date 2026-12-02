@@ -50,6 +50,17 @@ spec:
               path: /ready
               port: metrics
             periodSeconds: 10
+          # Si Cloudflare borra el quick tunnel ("Tunnel not found"), cloudflared se queda
+          # reintentando para siempre con un túnel muerto. /ready responde 503 sin conexiones:
+          # tras ~3 min sin túnel Kubernetes reinicia el pod, que obtiene una URL NUEVA
+          # (hay que actualizarla en GitHub: infra/fase3/03-webhook.sh).
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 6
           resources:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {memory: 128Mi}
