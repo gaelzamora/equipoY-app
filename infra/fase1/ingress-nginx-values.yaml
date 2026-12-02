@@ -1,0 +1,22 @@
+# ingress-nginx chart 4.14.5 (controller v1.14.5): la versión más nueva probada con Kubernetes 1.30.
+# Sin LoadBalancer en VMware: el controlador escucha directo en 80/443 de cada worker
+# (hostNetwork). La tienda responde en <algo>.<IP-de-un-worker>.nip.io.
+controller:
+  kind: DaemonSet
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+  service:
+    type: ClusterIP
+  ingressClassResource:
+    name: nginx
+    default: true
+  watchIngressWithoutClass: true
+  allowSnippetAnnotations: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+  metrics:
+    enabled: true      # el ServiceMonitor se activa en la Fase 4, cuando existan los CRDs

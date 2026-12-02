@@ -1,0 +1,24 @@
+# frontend · AcaSneakers
+# Imagen multi-arquitectura (amd64/arm64): en el clúster ARM se construye nativa con Tekton.
+FROM docker.io/library/python:3.13.18-slim-trixie
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    OTEL_SERVICE_NAME=frontend
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY app ./app
+
+# Tekton pasa el SHA del commit; se muestra en /health, en el pie de la tienda y en la métrica acasneakers_build_info.
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+USER 10001
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*"]

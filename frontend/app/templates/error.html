@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Ups · {{ marca }}{% endblock %}
+{% block contenido %}
+<h1>Algo salió mal</h1>
+<div class="aviso">{{ mensaje }}</div>
+{% if trace_id %}
+<p>Código de rastreo para soporte: <code>{{ trace_id }}</code></p>
+<p style="color:var(--gris);font-size:14px">Con este código el equipo encuentra la traza en Tempo y los logs en Loki.</p>
+{% endif %}
+<p><a class="boton" href="/">Volver al catálogo</a></p>
+{% endblock %}

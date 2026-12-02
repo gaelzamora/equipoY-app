@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ marca }}{% endblock %}</title>
+<style>
+  :root { --tinta:#14161a; --gris:#6b7280; --linea:#e5e7eb; --fondo:#f7f7f5; --acento:#ff4d2e; --ok:#0f9d58; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--fondo); }
+  a { color: inherit; text-decoration: none; }
+  .banner { background:var(--tinta); color:#fff; text-align:center; font-size:14px; padding:8px 12px; }
+  header { background:#fff; border-bottom:1px solid var(--linea); }
+  header .barra { max-width:1100px; margin:auto; display:flex; align-items:center; justify-content:space-between; padding:14px 20px; }
+  .logo { font-weight:800; font-size:22px; letter-spacing:-.5px; }
+  .logo span { color:var(--acento); }
+  nav a { margin-left:18px; font-weight:600; }
+  .pill { background:var(--acento); color:#fff; border-radius:999px; padding:2px 9px; font-size:13px; margin-left:4px; }
+  main { max-width:1100px; margin:auto; padding:24px 20px 60px; }
+  h1 { font-size:28px; margin:8px 0 18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:18px; }
+  .card { background:#fff; border:1px solid var(--linea); border-radius:14px; padding:14px; transition:transform .1s; }
+  .card:hover { transform:translateY(-2px); }
+  .card .marca { color:var(--gris); font-size:13px; text-transform:uppercase; letter-spacing:.5px; }
+  .card .nombre { font-weight:700; margin:2px 0 6px; }
+  .precio { font-weight:800; font-size:18px; }
+  .foto { background:#f0f0ee; border-radius:10px; display:flex; align-items:center; justify-content:center; height:150px; }
+  .filtros a { display:inline-block; border:1px solid var(--linea); background:#fff; border-radius:999px; padding:5px 12px; margin:0 6px 8px 0; font-size:14px; }
+  .filtros a.activo { background:var(--tinta); color:#fff; }
+  .ficha { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  @media (max-width:760px) { .ficha { grid-template-columns:1fr; } }
+  .tallas { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 16px; }
+  .tallas label { border:1px solid var(--linea); background:#fff; border-radius:8px; padding:8px 12px; cursor:pointer; }
+  .tallas input { display:none; }
+  .tallas input:checked + span { color:var(--acento); font-weight:800; }
+  .tallas .agotada { opacity:.35; text-decoration:line-through; cursor:not-allowed; }
+  button, .boton { background:var(--tinta); color:#fff; border:0; border-radius:10px; padding:12px 18px; font-weight:700; cursor:pointer; font-size:15px; }
+  button.secundario { background:#fff; color:var(--tinta); border:1px solid var(--linea); padding:6px 10px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:12px; border-bottom:1px solid var(--linea); }
+  input[type=text], input[type=email], input[type=number] { padding:10px; border:1px solid var(--linea); border-radius:8px; font-size:15px; width:100%; }
+  .caja { background:#fff; border:1px solid var(--linea); border-radius:14px; padding:18px; }
+  .aviso { background:#fff4e5; border:1px solid #ffd59e; padding:12px 14px; border-radius:10px; margin-bottom:16px; }
+  .exito { background:#e8f5ee; border:1px solid #b7e1c8; padding:12px 14px; border-radius:10px; margin-bottom:16px; }
+  footer { color:var(--gris); font-size:12px; text-align:center; padding:20px; font-family: ui-monospace, monospace; }
+  code { background:#eee; padding:2px 6px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="banner">{{ banner }}</div>
+<header>
+  <div class="barra">
+    <a class="logo" href="/">{{ marca[:3] }}<span>{{ marca[3:] }}</span></a>
+    <nav>
+      <a href="/">Catálogo</a>
+      <a href="/pedidos">Pedidos</a>
+      <a href="/carrito">Carrito{% if pares_en_carrito %}<span class="pill">{{ pares_en_carrito }}</span>{% endif %}</a>
+    </nav>
+  </div>
+</header>
+<main>{% block contenido %}{% endblock %}</main>
+<footer>versión {{ version[:12] }} · atendido por {{ pod }}</footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{# Ilustración SVG del tenis en el color del producto: sin imágenes externas, funciona sin internet. #}
+{% macro tenis(color, alto=110) -%}
+<svg viewBox="0 0 200 110" height="{{ alto }}" role="img" aria-label="tenis">
+  <path d="M20 70 C22 45 45 38 62 40 L88 52 C102 42 118 30 132 32 C150 36 160 52 178 60 C190 66 192 78 186 84 L24 84 C16 84 16 76 20 70 Z"
+        fill="{{ color }}" stroke="#14161a" stroke-width="3"/>
+  <path d="M18 84 L188 84 C190 92 184 98 176 98 L28 98 C20 98 16 92 18 84 Z" fill="#fff" stroke="#14161a" stroke-width="3"/>
+  <path d="M96 50 L104 62 M110 44 L118 56 M124 38 L132 50" stroke="#14161a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M60 64 C90 70 120 66 150 58" fill="none" stroke="#14161a" stroke-width="2.5" opacity=".5"/>
+</svg>
+{%- endmacro %}

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
+# Datos de tu red local; el repo trae nodes.env.example
+infra/fase1/nodes.env
+# Nunca subir secretos
+*.secret.yaml
+.env

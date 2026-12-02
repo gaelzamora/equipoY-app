@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_tenis.html" import tenis %}
+{% block contenido %}
+<h1>Sneakers</h1>
+<div class="filtros">
+  <a href="/" class="{{ 'activo' if not marca_activa }}">Todas</a>
+  {% for m in marcas %}<a href="/?marca={{ m }}" class="{{ 'activo' if m == marca_activa }}">{{ m }}</a>{% endfor %}
+</div>
+<div class="grid">
+  {% for p in productos %}
+  <a class="card" href="/producto/{{ p.id }}">
+    <div class="foto">{{ tenis(p.color_hex) }}</div>
+    <div class="marca">{{ p.marca }}</div>
+    <div class="nombre">{{ p.nombre }}</div>
+    <div class="precio">${{ "{:,.0f}".format(p.precio) }} MXN</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

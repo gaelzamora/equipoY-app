@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_tenis.html" import tenis %}
+{% block titulo %}{{ p.nombre }} · {{ marca }}{% endblock %}
+{% block contenido %}
+<div class="ficha">
+  <div class="foto" style="height:320px">{{ tenis(p.color_hex, 220) }}</div>
+  <div>
+    <div class="marca" style="color:var(--gris)">{{ p.marca }} · {{ p.color }}</div>
+    <h1>{{ p.nombre }}</h1>
+    <div class="precio" style="font-size:24px">${{ "{:,.0f}".format(p.precio) }} MXN</div>
+    <p>{{ p.descripcion }}</p>
+    {% if aviso %}<div class="aviso">{{ aviso }}</div>{% endif %}
+    <form method="post" action="/carrito/agregar">
+      <input type="hidden" name="producto_id" value="{{ p.id }}">
+      <strong>Talla (MX)</strong>
+      <div class="tallas">
+        {% for t in tallas %}
+          {% if t.stock > 0 %}
+          <label><input type="radio" name="talla" value="{{ t.talla }}" required><span>{{ t.talla }}</span></label>
+          {% else %}
+          <label class="agotada" title="Agotada">{{ t.talla }}</label>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <label>Cantidad <input type="number" name="cantidad" value="1" min="1" max="10" style="width:90px"></label>
+      <p><button type="submit" {% if not tallas %}disabled{% endif %}>Agregar al carrito</button></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

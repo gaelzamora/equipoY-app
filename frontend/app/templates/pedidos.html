@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Pedidos · {{ marca }}{% endblock %}
+{% block contenido %}
+<h1>Últimos pedidos</h1>
+<p style="color:var(--gris)">Leídos de PostgreSQL (StatefulSet con volumen en NFS).</p>
+{% if not pedidos %}
+  <div class="caja">Todavía no hay pedidos.</div>
+{% else %}
+<table>
+  <tr><th>#</th><th>Cliente</th><th>Pares</th><th>Total</th><th>Fecha (UTC)</th></tr>
+  {% for p in pedidos %}
+  <tr>
+    <td><a href="/pedido/{{ p.id }}" style="color:var(--acento);font-weight:700">{{ p.id }}</a></td>
+    <td>{{ p.cliente_nombre }}</td><td>{{ p.pares }}</td>
+    <td>${{ "{:,.0f}".format(p.total) }}</td><td>{{ p.creado_en[:19].replace("T", " ") }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

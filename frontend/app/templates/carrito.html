@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Carrito · {{ marca }}{% endblock %}
+{% block contenido %}
+<h1>Tu carrito</h1>
+{% if expirado %}<div class="aviso">Tu carrito anterior expiró por inactividad. Agrega tus sneakers de nuevo.</div>{% endif %}
+{% if error %}<div class="aviso">{{ error }}</div>{% endif %}
+{% if not carrito or not carrito["items"] %}
+  <div class="caja">Tu carrito está vacío. <a href="/" style="color:var(--acento);font-weight:700">Ver catálogo</a></div>
+{% else %}
+  <table>
+    <tr><th>Modelo</th><th>Talla</th><th>Cantidad</th><th>Precio</th><th></th></tr>
+    {% for i in carrito["items"] %}
+    <tr>
+      <td>{{ i.nombre }}</td><td>{{ i.talla }}</td><td>{{ i.cantidad }}</td>
+      <td>${{ "{:,.0f}".format(i.precio_unitario * i.cantidad) }}</td>
+      <td><form method="post" action="/carrito/quitar"><input type="hidden" name="item_id" value="{{ i.id }}"><button class="secundario">Quitar</button></form></td>
+    </tr>
+    {% endfor %}
+    <tr><th colspan="3">Total</th><th colspan="2">${{ "{:,.0f}".format(carrito.total) }} MXN</th></tr>
+  </table>
+  <div class="caja" style="margin-top:18px; max-width:460px">
+    <h3 style="margin-top:0">Datos de envío</h3>
+    <form method="post" action="/checkout">
+      <p><input type="text" name="nombre" placeholder="Nombre completo" required minlength="2"></p>
+      <p><input type="email" name="email" placeholder="correo@ejemplo.com" required></p>
+      <button type="submit">Generar pedido</button>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}

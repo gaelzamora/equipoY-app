@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido #{{ pedido.id }} · {{ marca }}{% endblock %}
+{% block contenido %}
+<div class="exito">¡Gracias, {{ pedido.cliente_nombre }}! Tu pedido quedó registrado.</div>
+<h1>Pedido #{{ pedido.id }}</h1>
+<table>
+  <tr><th>Modelo</th><th>Talla</th><th>Cantidad</th><th>Subtotal</th></tr>
+  {% for i in pedido["items"] %}
+  <tr><td>{{ i.nombre }}</td><td>{{ i.talla }}</td><td>{{ i.cantidad }}</td><td>${{ "{:,.0f}".format(i.precio_unitario * i.cantidad) }}</td></tr>
+  {% endfor %}
+  <tr><th colspan="3">Total</th><th>${{ "{:,.0f}".format(pedido.total) }} MXN</th></tr>
+</table>
+<p style="color:var(--gris)">Registrado el {{ pedido.creado_en[:19].replace("T", " ") }} UTC · confirmación enviada a {{ pedido.cliente_email }}</p>
+<p><a class="boton" href="/">Seguir comprando</a></p>
+{% endblock %}
