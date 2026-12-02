@@ -75,7 +75,15 @@ EOF
 log "2. Paquetes base (nfs-utils es obligatorio: el kubelet monta los PV NFS)"
 dnf install -y conntrack-tools socat nfs-utils chrony
 dnf install -y iproute-tc || echo "Aviso: iproute-tc no disponible (opcional)."
-systemctl enable --now chronyd   # al suspender la VM el reloj se desfasa; chrony lo corrige
+# Al suspender una VM de Fusion el reloj se queda horas atrás. Por defecto chrony solo
+# "salta" la hora en los primeros 3 ajustes y después la corrige lentamente (horas).
+# makestep 1.0 -1: si el desfase pasa de 1 s, salta siempre. Sin esto Prometheus,
+# Alertmanager, Loki y Tempo registran datos con horas de diferencia.
+sed -i 's/^makestep .*/makestep 1.0 -1/' /etc/chrony.conf
+systemctl enable chronyd
+systemctl restart chronyd
+sleep 2
+chronyc makestep >/dev/null || true
 
 log "3. Desactivar swap (el kubelet no arranca con swap activa por defecto)"
 swapoff -a

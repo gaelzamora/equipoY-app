@@ -115,4 +115,5 @@ sudo ./06-verificar.sh
 | nip.io no resuelve en la escuela | DNS de la red bloquea respuestas con IP privada | entradas en `/etc/hosts` del Mac |
 | Pods fuera del master con `dial tcp 10.96.0.1:443: i/o timeout` | `rp_filter=1` en `enp2s0` + pool de Calico traslapado con la red de las VMs | `sysctl net.ipv4.conf.enp2s0.rp_filter net.ipv4.conf.tunl0.rp_filter` debe dar 2 y 2 |
 | Pods o nodos pierden conexión de forma rara | Calico tomó un bloque dentro de 192.168.14.0/24: el `podSubnet` de clase (192.168.0.0/16) contiene la red de las VMs | `06-verificar.sh` lo revisa (paso 2b); si pasa, crear un `IPReservation` de Calico para 192.168.14.0/24 |
-| Reloj desfasado tras suspender el Mac | VM pausada | `chronyc makestep`; no suspender durante la demo (`caffeinate -dims`) |
+| Dashboards vacíos, alertas que no resuelven, `NodeClockNotSynchronising` | Reloj de los workers horas atrás tras suspender la VM (se midió 10.6 h); chrony por defecto solo salta la hora al arrancar | `makestep 1.0 -1` en `/etc/chrony.conf` (lo pone `02-preparar-nodo.sh`) y `chronyc makestep`; no suspender durante la demo (`caffeinate -dims`) |
+| Master con < 200 MiB libres | El master tenía escritorio GNOME y httpd de clase | `systemctl set-default multi-user.target` y `systemctl disable --now httpd` |
