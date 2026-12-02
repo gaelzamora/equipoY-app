@@ -1,0 +1,56 @@
+# Paso 3: construir y publicar la imagen con Buildah. tag = SHA del commit.
+# Kaniko (la otra opción del proyecto) se archivó en junio de 2025; Buildah sigue mantenido.
+# Buildah necesita contenedor privilegiado; por eso los PipelineRuns viven en el namespace "ci".
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: construir
+  namespace: ci
+spec:
+  description: buildah build + push a Docker Hub con tag = SHA del commit.
+  params:
+    - name: servicio
+      type: string
+    - name: imagen
+      type: string
+      description: ej. docker.io/gaelzamora/acasneakers-frontend
+    - name: tag
+      type: string
+  workspaces:
+    - name: fuente
+      readOnly: true
+    - name: dockerconfig
+      description: Secret kubernetes.io/dockerconfigjson con el token de Docker Hub
+      readOnly: true
+  results:
+    - name: digest
+  volumes:
+    - name: contenedores
+      emptyDir: {}
+  steps:
+    - name: construir-y-publicar
+      image: quay.io/buildah/stable:v1.46.1
+      workingDir: $(workspaces.fuente.path)/$(params.servicio)
+      securityContext:
+        privileged: true
+      env:
+        - name: REGISTRY_AUTH_FILE
+          value: $(workspaces.dockerconfig.path)/.dockerconfigjson
+      volumeMounts:
+        - name: contenedores
+          mountPath: /var/lib/containers
+      computeResources:
+        requests: {cpu: 250m, memory: 384Mi}
+        limits: {memory: 1Gi}
+      script: |
+        #!/bin/sh
+        set -eu
+        IMG="$(params.imagen):$(params.tag)"
+        echo "== Construyendo ${IMG}"
+        buildah --storage-driver=vfs build --format=docker --layers=false \
+          --build-arg APP_VERSION="$(params.tag)" \
+          -f Containerfile -t "$IMG" .
+        echo "== Publicando ${IMG}"
+        buildah --storage-driver=vfs push --digestfile /tmp/digest "$IMG" "docker://${IMG}"
+        tee "$(results.digest.path)" < /tmp/digest
+        echo

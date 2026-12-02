@@ -45,8 +45,8 @@ kubectl -n argocd patch configmap argocd-cm --type merge -p '{"data":{"timeout.r
 for d in argocd-dex-server argocd-notifications-controller argocd-applicationset-controller; do
   kubectl -n argocd scale deployment "$d" --replicas=0
 done
-kubectl -n argocd rollout restart deployment argocd-server deployment argocd-repo-server
-kubectl -n argocd rollout restart statefulset argocd-application-controller
+kubectl -n argocd rollout restart deployment/argocd-server deployment/argocd-repo-server \
+  statefulset/argocd-application-controller
 
 log "3. Ingress http://${HOST}"
 cat <<EOF | kubectl apply -f -

@@ -1,0 +1,60 @@
+# Túnel para el webhook de GitHub. El clúster vive en la red NAT de VMware Fusion
+# (192.168.14.0/24) y no es accesible desde internet.
+#
+# cloudflared "quick tunnel": abre una conexión SALIENTE a Cloudflare y publica una URL
+# https://<aleatorio>.trycloudflare.com que reenvía a el-github:8080. No requiere cuenta
+# ni dominio. A diferencia de smee.io, reenvía el cuerpo tal cual, así que la firma HMAC
+# de GitHub sigue siendo válida.
+# Limitación: la URL cambia si el pod se reinicia; hay que actualizarla en GitHub
+# (equipoY-app/infra/fase3/03-webhook.sh la muestra).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tunel-webhook
+  namespace: ci
+  labels:
+    app: tunel-webhook
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tunel-webhook
+  template:
+    metadata:
+      labels:
+        app: tunel-webhook
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cloudflared
+          image: docker.io/cloudflare/cloudflared:2026.11.2
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --protocol
+            - http2              # TCP 443: pasa por el NAT de Fusion sin depender de QUIC/UDP
+            - --metrics
+            - 0.0.0.0:2000
+            - --url
+            - http://el-github.ci.svc.cluster.local:8080
+          ports:
+            - name: metrics
+              containerPort: 2000
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

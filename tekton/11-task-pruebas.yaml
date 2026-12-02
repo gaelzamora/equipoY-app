@@ -1,0 +1,33 @@
+# Paso 2: pruebas automatizadas del servicio (pytest). Si fallan, no se construye nada.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: pruebas
+  namespace: ci
+spec:
+  description: Instala dependencias en un venv y corre pytest en la carpeta del servicio.
+  params:
+    - name: servicio
+      type: string
+  workspaces:
+    - name: fuente
+      readOnly: true
+  steps:
+    - name: pytest
+      image: docker.io/library/python:3.13.18-slim-trixie
+      workingDir: $(workspaces.fuente.path)/$(params.servicio)
+      env:
+        - name: PIP_DISABLE_PIP_VERSION_CHECK
+          value: "1"
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+      computeResources:
+        requests: {cpu: 100m, memory: 192Mi}
+        limits: {memory: 768Mi}
+      script: |
+        #!/bin/sh
+        set -eu
+        echo "== Pruebas de $(params.servicio)"
+        python -m venv /tmp/venv
+        /tmp/venv/bin/pip install --quiet -r requirements-dev.txt
+        /tmp/venv/bin/pytest -q -p no:cacheprovider

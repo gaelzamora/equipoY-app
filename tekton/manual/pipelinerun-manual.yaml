@@ -1,0 +1,32 @@
+# Corrida manual (sin webhook): construye los 4 servicios desde la punta de main.
+# Uso:  kubectl create -f manual/pipelinerun-manual.yaml
+# (create y no apply, por el generateName)
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: acasneakers-ci-manual-
+  namespace: ci
+  labels:
+    acasneakers/origen: manual
+spec:
+  pipelineRef:
+    name: acasneakers-ci
+  taskRunTemplate:
+    serviceAccountName: tekton-ci
+  timeouts:
+    pipeline: 45m
+  params:
+    - {name: revision, value: main}
+    - {name: forzar-todo, value: "si"}
+  workspaces:
+    - name: fuente
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          storageClassName: nfs-client
+          resources:
+            requests:
+              storage: 1Gi
+    - name: dockerconfig
+      secret:
+        secretName: dockerhub

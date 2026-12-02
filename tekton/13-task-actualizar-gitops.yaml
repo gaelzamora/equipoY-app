@@ -1,0 +1,72 @@
+# Paso 4: escribir el nuevo tag en equipoY-gitops/tienda/kustomization.yaml y hacer push.
+# Tekton NO toca el clúster: Argo CD ve el commit en el repo GitOps y despliega.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: actualizar-gitops
+  namespace: ci
+spec:
+  description: Actualiza images[].newTag de los servicios construidos y hace push al repo GitOps.
+  params:
+    - name: gitops-repo
+      type: string
+    - name: commit
+      type: string
+    - name: cambio-frontend
+      type: string
+    - name: cambio-svc-catalogo
+      type: string
+    - name: cambio-svc-carrito
+      type: string
+    - name: cambio-svc-inventario
+      type: string
+  steps:
+    - name: commit-y-push
+      image: docker.io/alpine/git:v2.54.1
+      env:
+        - name: HOME
+          value: /tmp
+        - name: GITHUB_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: github-token
+              key: token
+      computeResources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {memory: 256Mi}
+      script: |
+        #!/bin/sh
+        set -eu
+        # El token se entrega por un credential helper: nunca aparece en una URL ni en los logs.
+        git config --global credential.helper '!f() { echo username=x-access-token; echo "password=${GITHUB_TOKEN}"; }; f'
+        git config --global user.name "tekton-ci"
+        git config --global user.email "tekton-ci@acasneakers.local"
+
+        git clone --quiet "$(params.gitops-repo)" /tmp/gitops
+        cd /tmp/gitops
+        COMMIT="$(params.commit)"
+        CORTO="$(echo "$COMMIT" | cut -c1-7)"
+        ACTUALIZADOS=""
+        for par in frontend:$(params.cambio-frontend) svc-catalogo:$(params.cambio-svc-catalogo) \
+                   svc-carrito:$(params.cambio-svc-carrito) svc-inventario:$(params.cambio-svc-inventario); do
+          s="${par%%:*}"; v="${par#*:}"
+          [ "$v" = "si" ] || continue
+          sed -i "/name: acasneakers\/${s}\$/,/newTag:/ s/newTag: .*/newTag: ${COMMIT}/" tienda/kustomization.yaml
+          ACTUALIZADOS="${ACTUALIZADOS} ${s}"
+        done
+
+        if git diff --quiet; then
+          echo "No hay tags que cambiar (servicios sin cambios o ya desplegados)."
+          exit 0
+        fi
+        git --no-pager diff --stat
+        git commit --quiet -am "ci:${ACTUALIZADOS} -> ${CORTO}"
+        for intento in 1 2 3; do
+          if git push --quiet origin HEAD:main; then
+            echo "Push a GitOps OK:${ACTUALIZADOS} -> ${CORTO}. Argo CD lo desplegará."
+            exit 0
+          fi
+          echo "Push rechazado (intento ${intento}); rebase con lo último de main."
+          git pull --quiet --rebase origin main
+        done
+        exit 1

@@ -1,0 +1,53 @@
+# Namespace donde corren los PipelineRuns de AcaSneakers.
+# No se usa tekton-pipelines porque ese namespace (el de los controladores de Tekton)
+# trae Pod Security "restricted", y Buildah necesita un contenedor privilegiado.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ci
+  labels:
+    app.kubernetes.io/part-of: acasneakers
+    pod-security.kubernetes.io/enforce: privileged
+---
+# Identidad de los PipelineRuns. Los Secrets (Docker Hub y GitHub) se montan por
+# workspace o variable de entorno; no necesita permisos sobre la API de Kubernetes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tekton-ci
+  namespace: ci
+automountServiceAccountToken: false
+---
+# Identidad del EventListener: lee Triggers/Bindings/Templates y crea PipelineRuns.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tekton-triggers
+  namespace: ci
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tekton-triggers-eventlistener
+  namespace: ci
+subjects:
+  - kind: ServiceAccount
+    name: tekton-triggers
+    namespace: ci
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tekton-triggers-eventlistener-roles       # viene en el release de Tekton Triggers
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tekton-triggers-eventlistener-ci
+subjects:
+  - kind: ServiceAccount
+    name: tekton-triggers
+    namespace: ci
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tekton-triggers-eventlistener-clusterroles # interceptores (ClusterInterceptor)

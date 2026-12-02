@@ -1,0 +1,102 @@
+# Disparo por webhook de GitHub: push a main de equipoY-app -> PipelineRun.
+#
+# GitHub -> https://<algo>.trycloudflare.com (túnel, 40-tunel-webhook.yaml)
+#        -> Service el-github:8080 (EventListener)
+#        -> interceptor github (valida la firma HMAC con el Secret github-webhook, solo "push")
+#        -> interceptor cel (solo la rama main)
+#        -> TriggerBinding (extrae SHA, SHA anterior y URL del repo)
+#        -> TriggerTemplate (crea el PipelineRun)
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: github-push
+  namespace: ci
+spec:
+  params:
+    - name: repo-url
+      value: $(body.repository.clone_url)
+    - name: revision
+      value: $(body.after)
+    - name: antes
+      value: $(body.before)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: acasneakers-ci
+  namespace: ci
+spec:
+  params:
+    - name: repo-url
+    - name: revision
+    - name: antes
+      default: ""
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: acasneakers-ci-
+        labels:
+          acasneakers/commit: $(tt.params.revision)
+          acasneakers/origen: webhook
+      spec:
+        pipelineRef:
+          name: acasneakers-ci
+        taskRunTemplate:
+          serviceAccountName: tekton-ci
+        timeouts:
+          pipeline: 30m
+        params:
+          - {name: repo-url, value: $(tt.params.repo-url)}
+          - {name: revision, value: $(tt.params.revision)}
+          - {name: antes, value: $(tt.params.antes)}
+        workspaces:
+          - name: fuente
+            volumeClaimTemplate:
+              spec:
+                accessModes: [ReadWriteOnce]
+                storageClassName: nfs-client
+                resources:
+                  requests:
+                    storage: 1Gi
+          - name: dockerconfig
+            secret:
+              secretName: dockerhub
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: github
+  namespace: ci
+spec:
+  serviceAccountName: tekton-triggers
+  resources:
+    kubernetesResource:
+      spec:
+        template:
+          spec:
+            containers:
+              - resources:
+                  requests: {cpu: 10m, memory: 32Mi}
+                  limits: {memory: 128Mi}
+  triggers:
+    - name: push-a-main
+      interceptors:
+        - ref:
+            name: github
+          params:
+            - name: secretRef
+              value:
+                secretName: github-webhook
+                secretKey: secret
+            - name: eventTypes
+              value: ["push"]
+        - ref:
+            name: cel
+          params:
+            - name: filter
+              value: "body.ref == 'refs/heads/main' && body.deleted == false"
+      bindings:
+        - ref: github-push
+      template:
+        ref: acasneakers-ci

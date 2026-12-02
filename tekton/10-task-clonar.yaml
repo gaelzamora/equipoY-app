@@ -1,0 +1,66 @@
+# Paso 1 del pipeline: clonar equipoY-app en el commit del push y decidir qué servicios
+# construir (solo los que cambiaron entre "antes" y el commit nuevo).
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: clonar
+  namespace: ci
+spec:
+  description: Clona el repo de la app y detecta qué carpetas de servicio cambiaron.
+  params:
+    - name: repo-url
+      type: string
+    - name: revision
+      type: string
+      description: SHA del commit (o rama) a construir
+    - name: antes
+      type: string
+      default: ""
+      description: SHA anterior del push (body.before); vacío = construir todo
+    - name: forzar-todo
+      type: string
+      default: "no"
+  workspaces:
+    - name: fuente
+  results:
+    - name: commit
+      description: SHA completo del commit; es el tag de las imágenes
+    - name: cambio-frontend
+    - name: cambio-svc-catalogo
+    - name: cambio-svc-carrito
+    - name: cambio-svc-inventario
+  steps:
+    - name: clonar-y-detectar
+      image: docker.io/alpine/git:v2.54.1
+      workingDir: $(workspaces.fuente.path)
+      env:
+        - name: HOME
+          value: /tmp
+      computeResources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {memory: 256Mi}
+      script: |
+        #!/bin/sh
+        set -eu
+        git config --global --add safe.directory '*'
+        find . -mindepth 1 -delete
+        git clone --quiet "$(params.repo-url)" .
+        git -c advice.detachedHead=false checkout --quiet "$(params.revision)"
+        COMMIT="$(git rev-parse HEAD)"
+        printf '%s' "$COMMIT" > "$(results.commit.path)"
+        echo "Commit: $COMMIT  ($(git log -1 --format='%an: %s'))"
+
+        ANTES="$(params.antes)"
+        SERVICIOS="frontend svc-catalogo svc-carrito svc-inventario"
+        if [ "$(params.forzar-todo)" = "si" ] || [ -z "$ANTES" ] || ! git cat-file -e "${ANTES}^{commit}" 2>/dev/null; then
+          echo "Sin commit anterior comparable: se construyen todos los servicios."
+          CAMBIOS="$SERVICIOS"
+        else
+          CAMBIOS="$(git diff --name-only "$ANTES" "$COMMIT" | cut -d/ -f1 | sort -u | tr '\n' ' ')"
+          echo "Carpetas con cambios: ${CAMBIOS:-ninguna}"
+        fi
+        for s in $SERVICIOS; do
+          case " $CAMBIOS " in *" $s "*) v=si ;; *) v=no ;; esac
+          printf '%s' "$v" > "/tekton/results/cambio-$s"
+          echo "  $s -> $v"
+        done

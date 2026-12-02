@@ -1,0 +1,148 @@
+# CI de AcaSneakers: clonar -> pruebas -> construir/publicar (tag = SHA) -> actualizar GitOps.
+#
+# Solo se prueban y construyen los servicios cuya carpeta cambió (when expressions).
+# Las tareas van en cadena, una a la vez, a propósito: los workers tienen 4 GB y el
+# Affinity Assistant de Tekton pone todos los pods de un PipelineRun en el mismo nodo.
+# Una tarea saltada por su "when" no detiene a las que siguen.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: acasneakers-ci
+  namespace: ci
+spec:
+  params:
+    - name: repo-url
+      type: string
+      default: https://github.com/gaelzamora/equipoY-app.git
+    - name: revision
+      type: string
+      default: main
+    - name: antes
+      type: string
+      default: ""
+    - name: forzar-todo
+      type: string
+      default: "no"
+    - name: registro
+      type: string
+      default: docker.io/gaelzamora
+    - name: gitops-repo
+      type: string
+      default: https://github.com/gaelzamora/equipoY-gitops.git
+  workspaces:
+    - name: fuente
+    - name: dockerconfig
+  tasks:
+    - name: clonar
+      taskRef: {name: clonar}
+      params:
+        - {name: repo-url, value: $(params.repo-url)}
+        - {name: revision, value: $(params.revision)}
+        - {name: antes, value: $(params.antes)}
+        - {name: forzar-todo, value: $(params.forzar-todo)}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+
+    # --- frontend ---------------------------------------------------------------
+    - name: pruebas-frontend
+      runAfter: [clonar]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-frontend)", operator: in, values: ["si"]}
+      taskRef: {name: pruebas}
+      params:
+        - {name: servicio, value: frontend}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+    - name: construir-frontend
+      runAfter: [pruebas-frontend]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-frontend)", operator: in, values: ["si"]}
+      taskRef: {name: construir}
+      params:
+        - {name: servicio, value: frontend}
+        - {name: imagen, value: $(params.registro)/acasneakers-frontend}
+        - {name: tag, value: $(tasks.clonar.results.commit)}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+        - {name: dockerconfig, workspace: dockerconfig}
+
+    # --- svc-catalogo -------------------------------------------------------------
+    - name: pruebas-svc-catalogo
+      runAfter: [construir-frontend]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-svc-catalogo)", operator: in, values: ["si"]}
+      taskRef: {name: pruebas}
+      params:
+        - {name: servicio, value: svc-catalogo}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+    - name: construir-svc-catalogo
+      runAfter: [pruebas-svc-catalogo]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-svc-catalogo)", operator: in, values: ["si"]}
+      taskRef: {name: construir}
+      params:
+        - {name: servicio, value: svc-catalogo}
+        - {name: imagen, value: $(params.registro)/acasneakers-svc-catalogo}
+        - {name: tag, value: $(tasks.clonar.results.commit)}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+        - {name: dockerconfig, workspace: dockerconfig}
+
+    # --- svc-carrito --------------------------------------------------------------
+    - name: pruebas-svc-carrito
+      runAfter: [construir-svc-catalogo]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-svc-carrito)", operator: in, values: ["si"]}
+      taskRef: {name: pruebas}
+      params:
+        - {name: servicio, value: svc-carrito}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+    - name: construir-svc-carrito
+      runAfter: [pruebas-svc-carrito]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-svc-carrito)", operator: in, values: ["si"]}
+      taskRef: {name: construir}
+      params:
+        - {name: servicio, value: svc-carrito}
+        - {name: imagen, value: $(params.registro)/acasneakers-svc-carrito}
+        - {name: tag, value: $(tasks.clonar.results.commit)}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+        - {name: dockerconfig, workspace: dockerconfig}
+
+    # --- svc-inventario -----------------------------------------------------------
+    - name: pruebas-svc-inventario
+      runAfter: [construir-svc-carrito]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-svc-inventario)", operator: in, values: ["si"]}
+      taskRef: {name: pruebas}
+      params:
+        - {name: servicio, value: svc-inventario}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+    - name: construir-svc-inventario
+      runAfter: [pruebas-svc-inventario]
+      when:
+        - {input: "$(tasks.clonar.results.cambio-svc-inventario)", operator: in, values: ["si"]}
+      taskRef: {name: construir}
+      params:
+        - {name: servicio, value: svc-inventario}
+        - {name: imagen, value: $(params.registro)/acasneakers-svc-inventario}
+        - {name: tag, value: $(tasks.clonar.results.commit)}
+      workspaces:
+        - {name: fuente, workspace: fuente}
+        - {name: dockerconfig, workspace: dockerconfig}
+
+    # --- GitOps -------------------------------------------------------------------
+    - name: actualizar-gitops
+      runAfter: [construir-svc-inventario]
+      taskRef: {name: actualizar-gitops}
+      params:
+        - {name: gitops-repo, value: $(params.gitops-repo)}
+        - {name: commit, value: $(tasks.clonar.results.commit)}
+        - {name: cambio-frontend, value: $(tasks.clonar.results.cambio-frontend)}
+        - {name: cambio-svc-catalogo, value: $(tasks.clonar.results.cambio-svc-catalogo)}
+        - {name: cambio-svc-carrito, value: $(tasks.clonar.results.cambio-svc-carrito)}
+        - {name: cambio-svc-inventario, value: $(tasks.clonar.results.cambio-svc-inventario)}
