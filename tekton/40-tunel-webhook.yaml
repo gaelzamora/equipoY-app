@@ -1,12 +1,16 @@
 # Túnel para el webhook de GitHub. El clúster vive en la red NAT de VMware Fusion
 # (192.168.14.0/24) y no es accesible desde internet.
 #
-# cloudflared "quick tunnel": abre una conexión SALIENTE a Cloudflare y publica una URL
-# https://<aleatorio>.trycloudflare.com que reenvía a el-github:8080. No requiere cuenta
-# ni dominio. A diferencia de smee.io, reenvía el cuerpo tal cual, así que la firma HMAC
-# de GitHub sigue siendo válida.
-# Limitación: la URL cambia si el pod se reinicia; hay que actualizarla en GitHub
-# (equipoY-app/infra/fase3/03-webhook.sh la muestra).
+# ngrok (cuenta gratuita): el agente abre una conexión SALIENTE a ngrok y publica el
+# dominio fijo de la cuenta (https://<algo>.ngrok-free.app) hacia el-github:8080.
+# El dominio NO cambia al reiniciar el pod, así que el webhook de GitHub se configura
+# una sola vez. ngrok reenvía el cuerpo tal cual: la firma HMAC de GitHub sigue válida.
+#
+# Historia: antes se usó un "quick tunnel" de cloudflared (sin cuenta). Cloudflare lo
+# eliminó dos veces sin aviso (el DNS del túnel pasó a NXDOMAIN mientras el agente
+# seguía "listo") y la URL cambiaba en cada reinicio. Por eso se cambió a ngrok.
+#
+# El Secret ci/ngrok (claves authtoken y url) lo crea infra/fase3/05-tunel-ngrok.sh.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,6 +20,8 @@ metadata:
     app: tunel-webhook
 spec:
   replicas: 1
+  strategy:
+    type: Recreate            # la cuenta gratuita permite un solo agente conectado
   selector:
     matchLabels:
       app: tunel-webhook
@@ -27,45 +33,32 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 65532
+        runAsUser: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: cloudflared
-          image: docker.io/cloudflare/cloudflared:2026.11.2
+        - name: ngrok
+          image: docker.io/ngrok/ngrok:3.39.13-alpine
           args:
-            - tunnel
-            - --no-autoupdate
-            - --protocol
-            - http2              # TCP 443: pasa por el NAT de Fusion sin depender de QUIC/UDP
-            - --metrics
-            - 0.0.0.0:2000
+            - http
+            - el-github.ci.svc.cluster.local:8080
             - --url
-            - http://el-github.ci.svc.cluster.local:8080
-          ports:
-            - name: metrics
-              containerPort: 2000
-          readinessProbe:
-            httpGet:
-              path: /ready
-              port: metrics
-            periodSeconds: 10
-          # Si Cloudflare borra el quick tunnel ("Tunnel not found"), cloudflared se queda
-          # reintentando para siempre con un túnel muerto. /ready responde 503 sin conexiones:
-          # tras ~3 min sin túnel Kubernetes reinicia el pod, que obtiene una URL NUEVA
-          # (hay que actualizarla en GitHub: infra/fase3/03-webhook.sh).
-          livenessProbe:
-            httpGet:
-              path: /ready
-              port: metrics
-            initialDelaySeconds: 60
-            periodSeconds: 30
-            failureThreshold: 6
+            - $(NGROK_URL)
+            - --log
+            - stdout
+            - --log-format
+            - logfmt
+          env:
+            - name: NGROK_AUTHTOKEN
+              valueFrom:
+                secretKeyRef: {name: ngrok, key: authtoken}
+            - name: NGROK_URL
+              valueFrom:
+                secretKeyRef: {name: ngrok, key: url}
           resources:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {memory: 128Mi}
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]

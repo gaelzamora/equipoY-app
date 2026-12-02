@@ -6,7 +6,7 @@ imagen y escribe el nuevo tag en `equipoY-gitops`. Argo CD ve ese commit y despl
 ```mermaid
 flowchart LR
   P[git push a main<br/>equipoY-app] --> GH[GitHub webhook]
-  GH --> T[cloudflared<br/>trycloudflare.com]
+  GH --> T[ngrok<br/>dominio fijo]
   T --> EL[EventListener el-github<br/>firma HMAC + solo main]
   EL --> PR[PipelineRun]
   PR --> C[clonar + detectar cambios]
@@ -27,7 +27,7 @@ flowchart LR
 | `13-task-actualizar-gitops.yaml` | `sed` en `images[].newTag`, commit `ci: <servicios> -> <sha>` y push |
 | `20-pipeline.yaml` | Pipeline `acasneakers-ci`; `when` salta los servicios sin cambios |
 | `30-triggers.yaml` | TriggerBinding, TriggerTemplate y EventListener |
-| `40-tunel-webhook.yaml` | Túnel cloudflared hacia el EventListener |
+| `40-tunel-webhook.yaml` | Túnel ngrok (dominio fijo) hacia el EventListener |
 | `manual/pipelinerun-manual.yaml` | Corrida manual que construye los 4 servicios |
 
 ## Decisiones
@@ -37,16 +37,15 @@ flowchart LR
   `tekton-pipelines` (que trae Pod Security `restricted`).
 - **Solo se construye lo que cambió**: un cambio en `frontend/` construye una imagen, no
   cuatro. Con 4 GB por worker, las tareas van en cadena.
-- **Túnel cloudflared** (quick tunnel): el clúster está en la red NAT de VMware y no es
-  accesible desde internet. cloudflared hace una conexión saliente; no necesita cuenta.
-  Se descartó smee.io porque re-serializa el JSON y rompe la firma HMAC de GitHub.
-  La URL cambia si el pod se reinicia: `infra/fase3/03-webhook.sh` la vuelve a mostrar.
-  Cloudflare puede cerrar un quick tunnel sin aviso (`Unauthorized: Tunnel not found`, pasó el 2 dic):
-  un livenessProbe reinicia el pod a los ~3 min y obtiene URL nueva. `infra/estado.sh` prueba el túnel
-  de punta a punta. Plan B: `infra/fase3/04-disparar-manual.sh` crea el PipelineRun del último commit.
-  Con más presupuesto: un túnel con nombre (cuenta de Cloudflare y dominio propio) mantiene la URL fija.
-- **Secretos**: `dockerhub` (dockerconfigjson), `github-token` y `github-webhook` se crean
-  en el clúster con `infra/fase3/02-tekton.sh`, que los pide por teclado. No están en Git.
+- **Túnel ngrok** (cuenta gratuita, dominio fijo `*.ngrok-free.app`): el clúster está en la red NAT
+  de VMware y no es accesible desde internet. El agente hace una conexión saliente y reenvía el cuerpo
+  tal cual (la firma HMAC sigue válida). El dominio no cambia al reiniciar el pod.
+  Primero se usó un quick tunnel de cloudflared (sin cuenta): Cloudflare lo eliminó dos veces sin aviso
+  (el DNS pasó a `NXDOMAIN` mientras el agente seguía "listo") y la URL cambiaba en cada reinicio.
+  smee.io se descartó porque re-serializa el JSON y puede romper la firma.
+  Plan B si el webhook falla en vivo: `infra/fase3/04-disparar-manual.sh`.
+- **Secretos**: `dockerhub` (dockerconfigjson), `github-token`, `github-webhook` y `ngrok` se crean
+  en el clúster con `infra/fase3/02-tekton.sh` y `05-tunel-ngrok.sh`, que los pide por teclado. No están en Git.
 
 ## Versiones
 
@@ -57,7 +56,7 @@ flowchart LR
 | Tekton Dashboard | v0.74.0 (solo lectura) | — |
 | Buildah | quay.io/buildah/stable:v1.46.1 (arm64) | — |
 | git | docker.io/alpine/git:v2.54.1 (arm64) | — |
-| cloudflared | docker.io/cloudflare/cloudflared:2026.11.2 (arm64) | — |
+| ngrok | docker.io/ngrok/ngrok:3.39.13-alpine (arm64) | — |
 
 ## Operación
 

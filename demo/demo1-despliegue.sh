@@ -20,7 +20,7 @@ h1() { curl -s --max-time 5 "$TIENDA/" | grep -o '<h1>[^<]*</h1>' | sed 's/<[^>]
 version() { curl -s --max-time 5 "$TIENDA/" | grep -oE 'versión [0-9a-f]+' | head -1; }
 
 titulo "0. Revisión previa"
-URL="$(k "kubectl -n ci logs deploy/tunel-webhook 2>/dev/null | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1")"
+URL="$(k "kubectl -n ci get secret ngrok -o jsonpath='{.data.url}' 2>/dev/null | base64 -d")"
 code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -H 'Content-Type: application/json' -d '{}' "$URL")"
 if [[ "$code" == "202" ]]; then echo "  ✅ túnel del webhook activo ($URL)"
 else echo "  ⚠️  túnel no responde (HTTP $code): si el pipeline no arranca, el script usa el plan B."; fi
