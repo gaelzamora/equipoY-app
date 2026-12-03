@@ -90,17 +90,16 @@ else
     --from-literal=secret="$(openssl rand -hex 32)"
 fi
 
-log "4. Tasks, Pipeline, Triggers y túnel del webhook"
+log "4. Tasks, Pipeline y Triggers (el túnel lo instala 05-tunel-ngrok.sh)"
 kubectl apply -f "${TEKTON_DIR}/10-task-clonar.yaml" -f "${TEKTON_DIR}/11-task-pruebas.yaml" \
   -f "${TEKTON_DIR}/12-task-construir.yaml" -f "${TEKTON_DIR}/13-task-actualizar-gitops.yaml"
 kubectl apply -f "${TEKTON_DIR}/20-pipeline.yaml"
 kubectl apply -f "${TEKTON_DIR}/30-triggers.yaml"
-kubectl apply -f "${TEKTON_DIR}/40-tunel-webhook.yaml"
 kubectl -n ci rollout status deploy/el-github --timeout=5m
-kubectl -n ci rollout status deploy/tunel-webhook --timeout=5m
 
 log "Listo"
 kubectl -n ci get tasks,pipelines,eventlisteners,deploy
 echo
 echo "Tekton Dashboard: http://${HOST_DASH}"
-echo "Siguiente: ${RAIZ}/infra/fase3/03-webhook.sh  (muestra la URL y el secreto para GitHub)"
+echo "Siguiente: ${RAIZ}/infra/fase3/05-tunel-ngrok.sh  (túnel con dominio fijo)"
+echo "Después:   ${RAIZ}/infra/fase3/03-webhook.sh      (URL y secreto para el webhook de GitHub)"

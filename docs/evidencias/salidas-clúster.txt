@@ -1,0 +1,163 @@
+# Evidencia en texto · AcaSneakers · capturada 2026-12-02 20:08 CST desde el Mac (solo lectura)
+
+$ kubectl get nodes -o wide
+NAME           STATUS   ROLES           AGE   VERSION    INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                       CONTAINER-RUNTIME
+k8s-master01   Ready    control-plane   26d   v1.30.14   192.168.14.128   <none>        Rocky Linux 10.2 (Red Quartz)   6.12.0-211.56.1.el10_2.0.1.aarch64   containerd://2.4.2
+k8s-worker01   Ready    <none>          26d   v1.30.14   192.168.14.130   <none>        Rocky Linux 10.2 (Red Quartz)   6.12.0-211.65.1.el10_2.aarch64       containerd://2.2.7
+k8s-worker02   Ready    <none>          22h   v1.30.14   192.168.14.12    <none>        Rocky Linux 10.2 (Red Quartz)   6.12.0-211.65.1.el10_2.aarch64       containerd://2.2.7
+
+$ kubectl get pvc -A | grep -v bootcamp
+NAMESPACE    NAME                                                               STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+ci           pvc-0fc2891a5c                                                     Bound    pvc-976f6dcd-c11f-4e5a-8f55-0c90e670487b   1Gi        RWO            nfs-client     <unset>                 20h
+ci           pvc-2197cb9b33                                                     Bound    pvc-e24e61ee-77d6-4e08-a4ae-107698774b46   1Gi        RWO            nfs-client     <unset>                 160m
+ci           pvc-31f0ac129d                                                     Bound    pvc-07cb9ce2-8115-4891-8534-88a819c0b136   1Gi        RWO            nfs-client     <unset>                 6h11m
+ci           pvc-80416f61d5                                                     Bound    pvc-c8cd8bc7-86d5-4418-ad84-a2c5b72b65f2   1Gi        RWO            nfs-client     <unset>                 128m
+ci           pvc-868bc13022                                                     Bound    pvc-cb1ae031-2410-49fc-90c4-d9c2a90bac9c   1Gi        RWO            nfs-client     <unset>                 20m
+ci           pvc-c454cef986                                                     Bound    pvc-9fbe151d-ddca-41c9-b307-09e15d21f113   1Gi        RWO            nfs-client     <unset>                 6h9m
+ci           pvc-dcfc2560ba                                                     Bound    pvc-504fcd05-0b75-47bb-89aa-2db13e8e8790   1Gi        RWO            nfs-client     <unset>                 6h9m
+monitoring   alertmanager-kps-alertmanager-db-alertmanager-kps-alertmanager-0   Bound    pvc-51ea93f2-5898-4a8d-b0f3-fe7288b0744c   1Gi        RWO            nfs-client     <unset>                 9h
+monitoring   kube-prometheus-stack-grafana                                      Bound    pvc-d57a4c45-09f9-4ec6-8dea-201537e8d070   1Gi        RWO            nfs-client     <unset>                 9h
+monitoring   prometheus-kps-prometheus-db-prometheus-kps-prometheus-0           Bound    pvc-933a63a3-818f-47b6-8ad1-05d9b23ea466   5Gi        RWO            nfs-client     <unset>                 9h
+monitoring   storage-loki-0                                                     Bound    pvc-41ae41b9-ad0e-414e-abd4-ce98996fcbc0   5Gi        RWO            nfs-client     <unset>                 9h
+monitoring   storage-tempo-0                                                    Bound    pvc-655dfa15-6b54-4247-97fa-fcf991d6faf3   5Gi        RWO            nfs-client     <unset>                 9h
+tienda       datos-postgres-0                                                   Bound    pvc-acffd4d2-26cd-4a28-9b6a-8c139f73f2fd   2Gi        RWO            nfs-client     <unset>                 21h
+
+$ kubectl get deploy,sts,svc,ingress -n tienda
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/frontend         2/2     2            2           21h
+deployment.apps/redis            1/1     1            1           21h
+deployment.apps/svc-carrito      1/1     1            1           21h
+deployment.apps/svc-catalogo     2/2     2            2           21h
+deployment.apps/svc-inventario   1/1     1            1           21h
+
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     21h
+
+NAME                     TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/frontend         ClusterIP   10.110.60.135    <none>        80/TCP     21h
+service/postgres         ClusterIP   None             <none>        5432/TCP   21h
+service/redis            ClusterIP   10.109.69.247    <none>        6379/TCP   21h
+service/svc-carrito      ClusterIP   10.111.176.119   <none>        8000/TCP   21h
+service/svc-catalogo     ClusterIP   10.109.189.192   <none>        8000/TCP   21h
+service/svc-inventario   ClusterIP   10.105.113.68    <none>        8000/TCP   21h
+
+NAME                               CLASS   HOSTS                           ADDRESS          PORTS   AGE
+ingress.networking.k8s.io/tienda   nginx   equipoy.192.168.14.130.nip.io   10.107.182.125   80      21h
+
+$ kubectl -n argocd get applications
+NAME                    SYNC STATUS   HEALTH STATUS
+fluent-bit              Synced        Healthy
+kube-prometheus-stack   Synced        Healthy
+loki                    Synced        Healthy
+monitoring              Synced        Healthy
+raiz                    Synced        Healthy
+tempo                   Synced        Healthy
+tienda                  Synced        Healthy
+
+$ kubectl -n ci get pipelineruns -o custom-columns=NAME:.metadata.name,ORIGEN:.metadata.labels.acasneakers/origen,COMMIT:.metadata.labels.acasneakers/commit,INICIO:.status.startTime,FIN:.status.completionTime,ESTADO:.status.conditions[0].reason
+NAME                   ORIGEN    COMMIT                                     INICIO                 FIN                    ESTADO
+acasneakers-ci-9bbc7   manual    f8b861101754903f642e05aa93feb31be7154370   2026-12-02T23:27:28Z   2026-12-02T23:28:25Z   Completed
+acasneakers-ci-hnqfv   webhook   2dc3fb78868f22cf874e770f746628b2463e49b4   2026-12-03T01:47:35Z   2026-12-03T00:44:31Z   Completed
+acasneakers-ci-ksc9j   webhook   d6aa3af4839f56a634b9a356f32dbb6300a44fd8   2026-12-02T19:58:18Z   2026-12-02T19:58:32Z   Completed
+acasneakers-ci-nvp9b   webhook   b4eb5af9428a1ba2b70348926e4183243461cb34   2026-12-02T23:59:29Z   2026-12-03T00:00:26Z   Completed
+acasneakers-ci-t4zzs   manual    d6aa3af4839f56a634b9a356f32dbb6300a44fd8   2026-12-02T19:58:24Z   2026-12-02T19:58:43Z   Completed
+acasneakers-ci-vm67x   webhook   aedcde7070f2e16dd265b9b1d386713b7d53ae08   2026-12-02T19:56:17Z   2026-12-02T19:57:29Z   Completed
+acasneakers-ci-xs65j   webhook   f58000909b302fdcce602f7599c448ea3b585bf7   2026-12-02T05:15:44Z   2026-12-02T05:17:16Z   Completed
+
+$ kubectl -n tienda get deploy -o custom-columns=DEPLOYMENT:.metadata.name,IMAGEN:.spec.template.spec.containers[0].image
+DEPLOYMENT       IMAGEN
+frontend         docker.io/gaelzamora/acasneakers-frontend:2dc3fb78868f22cf874e770f746628b2463e49b4
+redis            docker.io/library/redis:7.4.12-alpine3.22
+svc-carrito      docker.io/gaelzamora/acasneakers-svc-carrito:a2d9d17d36ccc516b8e2207a725628b00b77c953
+svc-catalogo     docker.io/gaelzamora/acasneakers-svc-catalogo:a2d9d17d36ccc516b8e2207a725628b00b77c953
+svc-inventario   docker.io/gaelzamora/acasneakers-svc-inventario:a2d9d17d36ccc516b8e2207a725628b00b77c953
+
+$ kubectl get ingress -A
+NAMESPACE          NAME                            CLASS   HOSTS                                        ADDRESS          PORTS   AGE
+argocd             argocd-server                   nginx   argocd.equipoy.192.168.14.130.nip.io         10.107.182.125   80      21h
+monitoring         kps-alertmanager                nginx   alertmanager.equipoy.192.168.14.130.nip.io   10.107.182.125   80      9h
+monitoring         kps-prometheus                  nginx   prometheus.equipoy.192.168.14.130.nip.io     10.107.182.125   80      9h
+monitoring         kube-prometheus-stack-grafana   nginx   grafana.equipoy.192.168.14.130.nip.io        10.107.182.125   80      9h
+tekton-pipelines   tekton-dashboard                nginx   tekton.equipoy.192.168.14.130.nip.io         10.107.182.125   80      20h
+tienda             tienda                          nginx   equipoy.192.168.14.130.nip.io                10.107.182.125   80      21h
+
+$ kubectl -n monitoring get servicemonitors,prometheusrules,alertmanagerconfigs
+NAME                                                                                  AGE
+servicemonitor.monitoring.coreos.com/fluent-bit                                       9h
+servicemonitor.monitoring.coreos.com/frontend                                         9h
+servicemonitor.monitoring.coreos.com/kps-alertmanager                                 9h
+servicemonitor.monitoring.coreos.com/kps-apiserver                                    9h
+servicemonitor.monitoring.coreos.com/kps-coredns                                      9h
+servicemonitor.monitoring.coreos.com/kps-kubelet                                      9h
+servicemonitor.monitoring.coreos.com/kps-operator                                     9h
+servicemonitor.monitoring.coreos.com/kps-prometheus                                   9h
+servicemonitor.monitoring.coreos.com/kube-prometheus-stack-grafana                    9h
+servicemonitor.monitoring.coreos.com/kube-prometheus-stack-kube-state-metrics         9h
+servicemonitor.monitoring.coreos.com/kube-prometheus-stack-prometheus-node-exporter   9h
+servicemonitor.monitoring.coreos.com/svc-carrito                                      9h
+servicemonitor.monitoring.coreos.com/svc-catalogo                                     9h
+servicemonitor.monitoring.coreos.com/svc-inventario                                   9h
+
+NAME                                                                                    AGE
+prometheusrule.monitoring.coreos.com/acasneakers                                        9h
+prometheusrule.monitoring.coreos.com/kps-alertmanager.rules                             9h
+prometheusrule.monitoring.coreos.com/kps-config-reloaders                               9h
+prometheusrule.monitoring.coreos.com/kps-general.rules                                  9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.container-cpu-usage-seconds-total    9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.container-memory-cache               9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.container-memory-rss                 9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.container-memory-swap                9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.container-memory-working-set-bytes   9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.container-resource                   9h
+prometheusrule.monitoring.coreos.com/kps-k8s.rules.pod-owner                            9h
+prometheusrule.monitoring.coreos.com/kps-kube-apiserver-availability.rules              9h
+prometheusrule.monitoring.coreos.com/kps-kube-apiserver-burnrate.rules                  9h
+prometheusrule.monitoring.coreos.com/kps-kube-apiserver-histogram.rules                 9h
+prometheusrule.monitoring.coreos.com/kps-kube-apiserver-slos                            9h
+prometheusrule.monitoring.coreos.com/kps-kube-prometheus-general.rules                  9h
+prometheusrule.monitoring.coreos.com/kps-kube-prometheus-node-recording.rules           9h
+prometheusrule.monitoring.coreos.com/kps-kube-state-metrics                             9h
+prometheusrule.monitoring.coreos.com/kps-kubelet.rules                                  9h
+prometheusrule.monitoring.coreos.com/kps-kubernetes-apps                                9h
+prometheusrule.monitoring.coreos.com/kps-kubernetes-resources                           9h
+prometheusrule.monitoring.coreos.com/kps-kubernetes-storage                             9h
+prometheusrule.monitoring.coreos.com/kps-kubernetes-system                              9h
+prometheusrule.monitoring.coreos.com/kps-kubernetes-system-apiserver                    9h
+prometheusrule.monitoring.coreos.com/kps-kubernetes-system-kubelet                      9h
+prometheusrule.monitoring.coreos.com/kps-node-exporter                                  9h
+prometheusrule.monitoring.coreos.com/kps-node-exporter.rules                            9h
+prometheusrule.monitoring.coreos.com/kps-node-network                                   9h
+prometheusrule.monitoring.coreos.com/kps-node.rules                                     9h
+prometheusrule.monitoring.coreos.com/kps-prometheus                                     9h
+prometheusrule.monitoring.coreos.com/kps-prometheus-operator                            9h
+
+NAME                                                AGE
+alertmanagerconfig.monitoring.coreos.com/telegram   9h
+
+$ kubectl -n tienda get secrets; kubectl -n ci get secrets; kubectl -n monitoring get secret grafana-admin telegram-bot   # existen en el clúster, no en Git
+NAME                    TYPE     DATA   AGE
+postgres-credenciales   Opaque   1      21h
+NAME             TYPE                             DATA   AGE
+dockerhub        kubernetes.io/dockerconfigjson   1      20h
+github-token     Opaque                           1      20h
+github-webhook   Opaque                           1      20h
+ngrok            Opaque                           2      129m
+NAME            TYPE     DATA   AGE
+grafana-admin   Opaque   2      9h
+telegram-bot    Opaque   1      9h
+
+$ Prometheus: targets de la tienda (GET /api/v1/targets)
+  frontend        http://192.168.79.125:8000/metrics         UP
+  frontend        http://192.168.69.194:8000/metrics         UP
+  svc-carrito     http://192.168.69.218:8000/metrics         UP
+  svc-catalogo    http://192.168.69.219:8000/metrics         UP
+  svc-catalogo    http://192.168.69.220:8000/metrics         UP
+  svc-inventario  http://192.168.69.254:8000/metrics         UP
+
+$ Prometheus: reglas de AcaSneakers (GET /api/v1/rules)
+  acasneakers.aplicacion   Errores5xxAltos              health=ok for=60s
+  acasneakers.negocio      TasaAbandonoAlta             health=ok for=120s
+  acasneakers.plataforma   MicroservicioCaido           health=ok for=30s
+  acasneakers.plataforma   PodReiniciandoRepetidamente  health=ok for=60s
+  acasneakers.plataforma   NodoNoListo                  health=ok for=60s
+  acasneakers.plataforma   DiscoCasiLleno               health=ok for=300s
