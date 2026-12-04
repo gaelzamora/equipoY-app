@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_tenis.html" import tenis %}
 {% block contenido %}
-<h1>Sneakers de temporada de invierno</h1>
+<h1>Sneakers de temporada de Diciembre</h1>
 <div class="filtros">
   <a href="/" class="{{ 'activo' if not marca_activa }}">Todas</a>
   {% for m in marcas %}<a href="/?marca={{ m }}" class="{{ 'activo' if m == marca_activa }}">{{ m }}</a>{% endfor %}
