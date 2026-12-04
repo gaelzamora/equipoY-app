@@ -368,6 +368,8 @@ Applications, pods, 6 sitios web, relojes y túnel).
 | 3 · Observabilidad | [`demo/demo3-observabilidad.sh`](demo/demo3-observabilidad.sh) | tirar inventario por Git → 5xx en Grafana → log ERROR → traza → Telegram → reparar → RESUELTA |
 | Apoyo | [`demo/trafico.py`](demo/trafico.py), [`demo/reponer-inventario.sh`](demo/reponer-inventario.sh) | clientes simulados (`normal` o `abandono`); reponer 8 pares por talla |
 
+**Video de respaldo** (máx. 5 min): guion en [`docs/guion-video.md`](docs/guion-video.md) · enlace: _pendiente de subir_.
+
 ## 11. Secretos
 
 Ningún secreto está en Git: los Secrets se crean en el clúster con scripts que los piden por
@@ -415,6 +417,7 @@ se filtra antes por etiquetas, y hubo que diseñar bien las etiquetas para no cr
 | Master con < 200 MiB libres | Escritorio GNOME y `httpd` de una práctica | `multi-user.target` y `httpd` apagado |
 | Grafana se reiniciaba (`OOMKilled`) | Límite de 384 MiB para Grafana 13 | 768 MiB, motor de alertas propio apagado y actualización sin pods simultáneos |
 | El webhook dejó de llegar | Cloudflare eliminó el quick tunnel (DNS en `NXDOMAIN`) mientras el agente seguía "listo" | ngrok con dominio fijo + plan B manual |
+| Pod de Tekton atorado en `Init:0/2`: `plugin type="calico" failed (add): ... connection is unauthorized: Unauthorized` | El token con el que el plugin CNI de Calico (v3.26) habla con la API venció sin renovarse; coincidió con los saltos de reloj por suspender las VMs | `kubectl -n kube-system rollout restart ds/calico-node` (genera token nuevo); no suspender las VMs |
 | `helm: orden no encontrada` dentro de `sudo` | `secure_path` de sudo no incluye `/usr/local/bin` | `PATH` explícito en el script |
 
 ## 14. Limitaciones y qué haríamos con más presupuesto

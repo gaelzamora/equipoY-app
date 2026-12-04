@@ -21,3 +21,7 @@ la evidencia en texto (salidas de `kubectl` y de la API de Prometheus) está en
 | 6 | Dashboard de infraestructura | [`05-grafana-infraestructura.png`](evidencias/05-grafana-infraestructura.png) | 3 nodos Ready, 49 pods Running, 0 con problemas, 14 PVC Bound, disco NFS al 5.23%, CPU, memoria, disco y red por nodo |
 | 7 | Dashboard de negocio | [`06-grafana-negocio.png`](evidencias/06-grafana-negocio.png) | Tasa de abandono 20.8% (umbral 50%), 145 carritos creados, 116 convertidos y 27 abandonados en 1 h, 518 pedidos en 24 h |
 | 8 | Nodos, PVC, deployments, Applications, PipelineRuns, targets, reglas y Secrets | [`salidas-clúster.txt`](evidencias/salidas-clúster.txt) | Salidas reales de `kubectl` y de la API de Prometheus |
+
+## Video de respaldo
+
+Guion: [`guion-video.md`](guion-video.md) · enlace: _pendiente de subir_.
